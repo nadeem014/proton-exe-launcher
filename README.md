@@ -28,3 +28,56 @@ A lightweight setup script for running Windows games standalone on Manjaro KDE (
    git clone [https://github.com/](https://github.com/)<your-username>/ge-proton-shared-setup.git
    cd ge-proton-shared-setup
    chmod +x setup-ge-proton.sh
+   ```
+2. Run the script:
+   ```bash
+   ./setup-ge-proton.sh
+   ```
+3. **Log out and back in (or reboot)** once so the `gamemode` group membership takes effect.
+4. Extract your latest GE-Proton release into `~/Games/GE-Proton/` (for example, `~/Games/GE-Proton/GE-Proton11-xx/`).
+5. Reload your shell configuration:
+   ```bash
+   source ~/.zshrc
+   ```
+
+## Usage
+
+### Double-Clicking in Dolphin
+Double-click any `.exe` or `.msi` file to launch it inside `~/Games/SharedPrefix` using the newest GE-Proton in `~/Games/GE-Proton/`.
+
+- **If Dolphin still prompts or opens another app:** Right-click the `.exe` → **Properties** → **Change...** (next to Type) → move **GE-Proton (Shared Prefix)** to the top of **Application Preference Order** → **Apply**.
+- **If Dolphin tries to run it natively:** Right-click the `.exe` → **Properties** → **Permissions** → uncheck **Is executable**.
+
+### From the Terminal (`protonrun`)
+```zsh
+cd /path/to/game
+protonrun Game.exe
+```
+
+Override environment variables for a single launch without editing any files:
+```zsh
+# Run with a specific UMU/Steam Game ID for protonfixes
+GAMEID="umu-271590" protonrun GTAV.exe
+
+# Disable MangoHud for a single session
+MANGOHUD=0 protonrun Game.exe
+```
+
+### Per-Game Fixes (`umu-id.txt`)
+By default, `GAMEID` is `0`, which skips game-specific `protonfixes`. If a game needs a fix from the [UMU Database](https://umu.openwinecomponents.org/), create a plain text file named `umu-id.txt` in the same folder as the game's `.exe` containing just its ID (for example, `umu-271590`).
+
+### Updating GE-Proton
+Extract the newer `GE-Proton*` folder into `~/Games/GE-Proton/`. Both `proton-exe-launcher` and `protonrun` automatically select the newest folder by modification time (`ls -td`).
+
+### Toggling MangoHud & Verifying GameMode
+- **MangoHud:** Press **`Right Shift + F12`** in-game to show or hide the overlay.
+- **GameMode:** Run `gamemoded -s` in a terminal while a game is running to confirm it prints `gamemode is active`.
+
+## Limitations & Trade-Offs
+
+- **Shared Prefix Conflicts:** Using one Wine prefix across all games saves disk space and avoids reinstalling common runtimes, but if one game modifies the Windows registry or needs conflicting DLL overrides, it can affect other games in the same prefix.
+- **Package Manager Assumption:** The script relies on `pamac`. On plain Arch Linux or other distros, install `umu-launcher`, `mangohud`, `lib32-mangohud`, `gamemode`, and `lib32-gamemode` manually using your package manager (e.g., `pacman`/AUR helper).
+- **Zsh Only:** The `protonrun` helper is appended to `~/.zshrc`. If you use Bash or Fish, copy and adapt the function into your shell's config file.
+- **No Automatic Game ID Detection:** Double-clicking an `.exe` defaults to `GAMEID=0` unless you manually place a `umu-id.txt` file in the game's folder.
+- **Manual GE-Proton Updates:** Because `PROTONPATH="GE-Proton"` can hang on `umu-run`'s `_get_latest` file lock (`unix_flock`), the script intentionally selects from local folders in `~/Games/GE-Proton/` instead of auto-downloading updates.
+- **GameMode `sleep infinity` Workaround:** Because `steamrt4` containers can strip `LD_PRELOAD` and `gamemode-simulate-game` is not packaged on Arch/Manjaro by default, the script holds GameMode active via `/usr/
