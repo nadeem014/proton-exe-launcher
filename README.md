@@ -82,4 +82,22 @@ MANGOHUD=0 protonrun Game.exe
 By default, `GAMEID` is `0`, which skips game-specific `protonfixes`. If a game needs a fix from the [UMU Database](https://umu.openwinecomponents.org/), create a plain text file named `umu-id.txt` in the same folder as the game's `.exe` containing just its ID (for example, `umu-271590`).
 
 ### Updating GE-Proton
-Extract the newer `GE-Proton*` folder into `~/Games/GE-Proton/`. Both `proton-exe-launcher` and `protonrun
+Extract the newer `GE-Proton*` folder into `~/Games/GE-Proton/`. Both `proton-exe-launcher` and `protonrun` automatically select the newest folder by modification time (`ls -td`).
+
+### Toggling MangoHud & Verifying GameMode
+- **MangoHud:** Press **`Right Shift + F12`** in-game to show or hide the overlay.
+- **GameMode:** Run `gamemoded -s` in a terminal while a game is running to confirm it prints `gamemode is active`.
+
+## Limitations & Trade-Offs
+
+- **Shared Prefix Conflicts:** Using one Wine prefix across all games saves disk space and avoids reinstalling common runtimes, but if one game modifies the Windows registry or needs conflicting DLL overrides, it can affect other games in the same prefix.
+- **Package Manager Assumption:** The script relies on `pamac`. On plain Arch Linux or other distros, install `umu-launcher`, `mangohud`, `lib32-mangohud`, `gamemode`, `lib32-gamemode`, and `icoutils` manually using your package manager (e.g., `pacman`/AUR helper).
+- **Zsh Only:** The `protonrun` helper is appended to `~/.zshrc`. If you use Bash or Fish, copy and adapt the function into your shell's config file.
+- **No Automatic Game ID Detection:** Double-clicking an `.exe` defaults to `GAMEID=0` unless you manually place a `umu-id.txt` file in the game's folder.
+- **Manual GE-Proton Updates:** Because `PROTONPATH="GE-Proton"` can hang on `umu-run`'s `_get_latest` file lock (`unix_flock`), the script intentionally selects from local folders in `~/Games/GE-Proton/` instead of auto-downloading updates.
+- **GameMode `sleep infinity` Workaround:** Because `steamrt4` containers can strip `LD_PRELOAD` and `gamemode-simulate-game` is not packaged on Arch/Manjaro by default, the script holds GameMode active via `/usr/bin/gamemoderun sleep infinity` tied to an `EXIT` trap. If a game process is force-killed (`SIGKILL`), check `pgrep -fa "sleep infinity"` and kill any stray process so GameMode returns to inactive.
+- **GameMode `renice` Permissions:** On some Manjaro/Arch setups, `gamemoded -t` may report a `renice` failure until you log out/in after being added to the `gamemode` group, or until `@gamemode - nice -10` is present in `/etc/security/limits.d/10-gamemode.conf`.
+
+## License
+
+MIT
